@@ -199,6 +199,32 @@ test('saved combined position and casing filters agree for totals, facets and ex
   }finally{store.close();rmSync(folder,{recursive:true,force:true});}
 });
 
+test('interrupted v4 reindex keeps completed entries and dictionary updates leave wallet rows alone',async()=>{
+  const folder=mkdtempSync(join(tmpdir(),'wallet-index-resume-'));
+  let store=await createSavedStore(folder);
+  try{
+    store.save([wallet('AmericaAbcd',['america']),wallet('MoonAbcd',['moon'])]);
+    store.close();
+    const db=new DatabaseSync(join(folder,'collections.sqlite'));
+    db.exec(`DELETE FROM wallet_search WHERE rowid=(SELECT rowid FROM wallets WHERE address='MoonAbcd');
+      UPDATE archive_meta SET value='4:old' WHERE key='search_index';
+      DELETE FROM word_categories;
+      CREATE TRIGGER preserve_index BEFORE DELETE ON wallet_words WHEN old.wallet_id='sol:AmericaAbcd'
+        BEGIN SELECT RAISE(ABORT,'Complete entry was rebuilt'); END;
+      CREATE TRIGGER preserve_summary BEFORE UPDATE ON wallets BEGIN SELECT RAISE(ABORT,'Wallet was rewritten'); END;`);
+    db.close();
+    store=await createSavedStore(folder);
+    assert.equal(store.list({query:'moon'}).filtered,1);
+    assert.equal(store.list({category:'countries'}).filtered,1);
+    store.close();
+    const changed=new DatabaseSync(join(folder,'collections.sqlite'));
+    changed.exec("DELETE FROM word_categories; UPDATE archive_meta SET value='old' WHERE key='word_categories'");
+    changed.close();
+    store=await createSavedStore(folder);
+    assert.ok(store.list({category:'countries'}).wallets[0].categories.includes('countries'));
+  }finally{store.close();rmSync(folder,{recursive:true,force:true});}
+});
+
 test('saved lowercase index includes mandatory Solana L and rebuilds legacy entries',async()=>{
   const folder=mkdtempSync(join(tmpdir(),'wallet-lower-'));let store=await createSavedStore(folder);
   try{

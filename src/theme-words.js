@@ -1,5 +1,5 @@
 import { AI_DEFINITION } from './ai-words.js';
-import { VOCABULARY_ADDITIONS } from './vocabulary-additions.js';
+import { VOCABULARY_ADDITIONS } from '#wallet-words/vocabulary-additions.js';
 import { HISTORICAL_DEFINITIONS, HISTORICAL_GIVEN_NAMES } from './historical-words.js';
 // Curated names and established aliases, not a live popularity ranking.
 // Keep multiword names joined; do not manufacture matches from name fragments.

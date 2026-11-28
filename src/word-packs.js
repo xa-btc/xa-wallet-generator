@@ -1,11 +1,13 @@
-import { VOCABULARY_ADDITIONS } from './vocabulary-additions.js';
-import shortEnglish from './data/short-english.json' with { type: 'json' };
+import { VOCABULARY_ADDITIONS } from '#wallet-words/vocabulary-additions.js';
+import shortEnglish from '#wallet-words/data/short-english.json' with { type: 'json' };
 import shortSlang from './data/short-slang.json' with { type: 'json' };
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { WORDS } from './matching.js';
-import { WORD_GROUPS } from './word-library.js';
+import { WORD_GROUPS } from '#wallet-words/word-library.js';
 import { ENTITY_WORD_PACKS } from './entity-words.js';
 import { THEME_CATEGORIES } from './theme-words.js';
+
+import { shortOffensive } from '#wallet-words/local-pack.js';
 
 const group = name => [...new Set(WORD_GROUPS[name].trim().split(/\s+/))];
 export const POLITICAL_WORDS = group('politics');
@@ -17,10 +19,12 @@ export const CRYPTO_WORDS = [...new Set([...WORDS.filter(word => !other.has(word
 export const COMMON_WORDS = [...new Set([...wordlist.filter(word => word.length >= 3),...VOCABULARY_ADDITIONS.common])];
 export const SHORT_ENGLISH_WORDS = [...new Set([...shortEnglish,...VOCABULARY_ADDITIONS.shortEnglish])];
 export const SHORT_SLANG_WORDS = [...new Set([...shortSlang,...VOCABULARY_ADDITIONS.shortSlang])];
+export const SHORT_OFFENSIVE_WORDS = [...new Set([...shortOffensive, ...(VOCABULARY_ADDITIONS.shortOffensive ?? [])])];
 export const RESULT_WORD_CATEGORIES = [
   ['all', 'All word categories'], ['common', 'Common English'], ['crypto', 'Crypto & vanity'],
   ['politics', 'Political'], ['jewish', 'Jewish / Hebrew'], ['shortEnglish', 'Broad English (4–10)'],
   ['shortSlang', 'Slang, abbreviations & typos'],
+  ...(SHORT_OFFENSIVE_WORDS.length ? [['shortOffensive', 'Offensive / slurs']] : []),
   ['expanded', 'Expanded English'],
   ['countries', 'Countries'], ['cities', 'Major cities'], ['companies', 'Companies'], ['people', 'Public figures'],
   ['pokemon', 'Pokémon'],
@@ -30,7 +34,7 @@ const categorySets = new WeakMap();
 export function resultWordFilter(category = 'all', expandedWords = []) {
   const words = { common: COMMON_WORDS, crypto: CRYPTO_WORDS, politics: POLITICAL_WORDS,
     jewish: JEWISH_WORDS, shortEnglish: SHORT_ENGLISH_WORDS, shortSlang: SHORT_SLANG_WORDS,
-    expanded: expandedWords, ...ENTITY_WORD_PACKS }[category];
+    shortOffensive: SHORT_OFFENSIVE_WORDS, expanded: expandedWords, ...ENTITY_WORD_PACKS }[category];
   if (!words) return null;
   if (!categorySets.has(words)) categorySets.set(words, new Set(words));
   const members = categorySets.get(words);
@@ -51,6 +55,7 @@ export function selectedWords(selection, expandedWords = []) {
     ...(selection.expanded ? expandedWords : []),
     ...(selection.shortEnglish ? SHORT_ENGLISH_WORDS : []),
     ...(selection.shortSlang ? SHORT_SLANG_WORDS : []),
+    ...(selection.shortOffensive ? SHORT_OFFENSIVE_WORDS : []),
     ...Object.entries(ENTITY_WORD_PACKS).flatMap(([id,words])=>selection[id]?words:[]),
   ])];
 }

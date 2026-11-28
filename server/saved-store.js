@@ -39,44 +39,53 @@ export async function createSavedStore(directory, {partBytes, maintenanceLock, l
   const hash=createHash('sha256');
   for(const [id] of categories)hash.update(id).update(JSON.stringify(selectedWords({[id]:true},expanded)));
   const revision=hash.digest('hex');
-  if(db.prepare("SELECT value FROM archive_meta WHERE key='word_categories'").get()?.value!==revision){
-    const update=db.prepare('UPDATE wallets SET categories=?,summary=? WHERE id=?');
-    log('Refreshing saved word categories after a dictionary change.');
-    let cursor='',classified=0;
-    while(true){
-      const rows=db.prepare('SELECT id,summary FROM wallets WHERE id>? ORDER BY id LIMIT 500').all(cursor);
-      if(!rows.length)break;
-      db.exec('BEGIN IMMEDIATE');
-      try{
-        for(const row of rows){
-          const summary=JSON.parse(row.summary);
-          summary.categories=categories.filter(([,test])=>summary.hits.some(test)).map(([id])=>id);
-          update.run(JSON.stringify(summary.categories),JSON.stringify(summary),row.id);
-        }
-        db.exec('COMMIT');
-      }catch(error){db.exec('ROLLBACK');db.close();throw error;}
-      classified+=rows.length;
-      if(classified%10000===0)log(`Updated categories for ${classified.toLocaleString()} wallets.`);
-      cursor=rows.at(-1).id;await yieldToServer();
-    }
-    db.prepare("INSERT OR REPLACE INTO archive_meta VALUES ('word_categories',?)").run(revision);
-  }
+  const meta=db.prepare('SELECT value FROM archive_meta WHERE key=?');
+  const setMeta=db.prepare('INSERT OR REPLACE INTO archive_meta VALUES (?,?)');
   const runStats=createRunStats(db);
   const index=createArchiveIndex(db,categories);
-  const indexRevision='4:'+revision;
-  if(db.prepare("SELECT value FROM archive_meta WHERE key='search_index'").get()?.value!==indexRevision){
-    log('Rebuilding the saved-wallet search index.');
-    index.reset();let cursor='',indexed=0;
+  const previous=meta.get('search_index')?.value;
+  if(previous!=='4'){
+    const legacyV4=previous?.startsWith('4:');
+    const resume=previous==='building-4';
+    // Old v4 builds committed one complete batch at a time, including one FTS row
+    // per wallet. A missing FTS row identifies work interrupted by closing the app.
+    if(!legacyV4&&!resume){
+      db.exec('BEGIN IMMEDIATE');
+      try{index.reset();setMeta.run('search_index','building-4');db.exec('COMMIT');}
+      catch(error){db.exec('ROLLBACK');throw error;}
+    }
+    let cursor='',indexed=0;
+    const missing=db.prepare(`SELECT w.id,w.rowid,w.summary FROM wallets w WHERE w.id>?
+      AND NOT EXISTS (SELECT 1 FROM wallet_search_docsize d WHERE d.id=w.rowid)
+      ORDER BY w.id LIMIT 500`);
     while(true){
-      const rows=db.prepare('SELECT id,rowid,summary FROM wallets WHERE id>? ORDER BY id LIMIT 500').all(cursor);
+      const rows=missing.all(cursor);
       if(!rows.length)break;
+      if(!indexed)log('Completing missing saved-wallet search entries.');
       db.exec('BEGIN IMMEDIATE');
       try{for(const row of rows)index.update(row.id,JSON.parse(row.summary),row.rowid);db.exec('COMMIT');}
-      catch(error){db.exec('ROLLBACK');payloads.close();db.close();throw error;}
-      cursor=rows.at(-1).id;indexed+=rows.length;if(indexed%10000===0)log(`Indexed ${indexed.toLocaleString()} wallets.`);await yieldToServer();
+      catch(error){db.exec('ROLLBACK');throw error;}
+      cursor=rows.at(-1).id;indexed+=rows.length;
+      if(indexed%10000===0)log(`Indexed ${indexed.toLocaleString()} missing wallets.`);
+      await yieldToServer();
     }
-    db.prepare("INSERT OR REPLACE INTO archive_meta VALUES ('search_index',?)").run(indexRevision);
-    db.exec('PRAGMA optimize');
+    db.exec('BEGIN IMMEDIATE');
+    try{
+      db.exec("DELETE FROM archive_meta WHERE key='word_categories'");
+      setMeta.run('search_index','4');db.exec('COMMIT');
+    }catch(error){db.exec('ROLLBACK');throw error;}
+  }
+  if(previous!=='4'||meta.get('word_categories')?.value!==revision){
+    // Category membership belongs to a matched word, independent of the wallet.
+    log('Refreshing categories for distinct saved words.');
+    const words=db.prepare('SELECT DISTINCT word FROM wallet_words').all();
+    const put=db.prepare('INSERT INTO word_categories(word,category) VALUES (?,?)');
+    db.exec('BEGIN IMMEDIATE');
+    try{
+      db.exec('DELETE FROM word_categories');
+      for(const {word} of words)for(const [id,test] of categories)if(test(word))put.run(word,id);
+      setMeta.run('word_categories',revision);db.exec('COMMIT');
+    }catch(error){db.exec('ROLLBACK');throw error;}
   }
   let lastQuery, search;
   db.function('word_search', (text, query) => {
@@ -158,7 +167,7 @@ export async function createSavedStore(directory, {partBytes, maintenanceLock, l
     if (filters.chain && filters.chain !== 'all') { if (!['sol','eth','btc'].includes(filters.chain)) throw new Error('Invalid chain.'); parts.push('chain = ?'); args.push(filters.chain); }
     if (filters.category && filters.category !== 'all') {
       if (!categories.some(([id])=>id===filters.category)) throw new Error('Invalid category.');
-      parts.push('EXISTS (SELECT 1 FROM wallet_categories wc WHERE wc.wallet_id=wallets.id AND wc.category = ?)'); args.push(filters.category);
+      parts.push('wallets.id IN (SELECT ww.wallet_id FROM word_categories wc JOIN wallet_words ww ON ww.word=wc.word WHERE wc.category=?)'); args.push(filters.category);
     }
     if (filters.kind === 'words') parts.push('word_count > 0');
     else if (filters.kind === 'repeats') { parts.push('streak >= ?'); args.push(repeat); }
@@ -177,7 +186,11 @@ export async function createSavedStore(directory, {partBytes, maintenanceLock, l
     const total = db.prepare('SELECT count(*) AS n FROM wallets').get().n;
     const filtered = db.prepare(`SELECT count(*) AS n FROM wallets WHERE ${where}`).get(...args).n;
     const page = Math.min(Math.max(0,Math.trunc(Number(filters.page) || 0)),Math.max(0,Math.ceil(filtered/size)-1));
-    const wallets = db.prepare(`SELECT summary FROM wallets WHERE ${where} ORDER BY ${order}, id LIMIT ? OFFSET ?`).all(...args,size,page*size).map(row=>JSON.parse(row.summary));
+    const wallets = db.prepare(`SELECT summary FROM wallets WHERE ${where} ORDER BY ${order}, id LIMIT ? OFFSET ?`).all(...args,size,page*size).map(row=>{
+      const summary=JSON.parse(row.summary);
+      summary.categories=categories.filter(([,test])=>summary.hits.some(test)).map(([id])=>id);
+      return summary;
+    });
     let words;
     if(filters.includeWords==='true'){
       // Facet counts respect every active filter except the selected word itself.

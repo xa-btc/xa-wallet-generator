@@ -114,6 +114,7 @@
 !/src/gpu-client.js
 !/src/historical-words.js
 !/src/hunt-options.js
+!/src/local-pack.js
 !/src/main.js
 !/src/matching.js
 !/src/network-input.js

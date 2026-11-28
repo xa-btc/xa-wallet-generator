@@ -2,7 +2,7 @@ import { searchStyle } from './search-styles.js';
 import { CHAINS } from './wallet.js';
 import { matches } from './text-match.js';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
-import { EXTRA_WORDS } from './word-library.js';
+import { EXTRA_WORDS } from '#wallet-words/word-library.js';
 
 const common = new Set(wordlist), themed = new Set(EXTRA_WORDS);
 export const QUALITY_THRESHOLDS = [0, 45, 60, 75, 90, 105, 150];
