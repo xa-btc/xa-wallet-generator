@@ -40,4 +40,4 @@ Run `npm test` for the automated suite. See the [archive guide](docs/archive-sto
 
 ## License
 
-Original project code is available under the [Apache License 2.0](LICENSE), except for the derived OpenCL program covered by GPL-3.0. Bundled components and datasets retain their respective terms. See the [GPU license notes](gpu/THIRD_PARTY.md) and [dataset notices](docs/licenses/).
+Original project code is available under [AGPL-3.0-or-later](LICENSE), except for the derived OpenCL program covered by GPL-3.0. Bundled components and datasets retain their respective terms. See the [GPU license notes](gpu/THIRD_PARTY.md) and [dataset notices](docs/licenses/).
