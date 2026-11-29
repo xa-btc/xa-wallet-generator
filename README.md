@@ -1,43 +1,27 @@
 # XA Wallet Generator
 
-XA Wallet Generator generates new vanity wallet addresses locally for Solana, Ethereum/EVM, and Bitcoin mainnet. Choose a word, prefix, suffix, or repeated character to look for, then collect the addresses that match. The app generates fresh keys for each search and makes no blockchain transactions.
+XA Wallet Generator is a native Windows Rust desktop application for generating Bitcoin, Solana, and Ethereum wallets. It loads word lists from disk on a background thread and uses the selected local processors. Both the interface and the search run without a browser, WebView, or HTTP server.
 
-![XA Wallet Generator generator with network, processor, and address matching controls](docs/screenshots/generator.png)
+## Launch
 
-## Run locally
+Open `Start XA Wallet Generator.cmd` or `XA Wallet Generator.exe`. Keep `wallet-runtime/` next to the executable. The runtime includes the existing verified OpenCL worker, wallet derivation and archive code, and their Node.js and Python interpreters. The packaged application needs a compatible NVIDIA OpenCL driver for GPU hunts. CPU hunts run independently of device detection success.
 
-Install Node.js 24 or newer. On Windows, double-click **Start XA Wallet Generator.cmd** to install dependencies, build the app, and open it. From a fresh checkout, you can also run these commands and open the [local app](http://127.0.0.1:5173/).
+## Generate
 
-```sh
-npm ci
-npm run build
-npm run preview
-```
+Select a network and generation mode. Fast mode generates a fresh private key for each wallet. Recovery mode generates a recovery phrase and derives the first wallet on the existing network path. Bitcoin and Solana support GPU generation in both modes. Ethereum recovery uses CPU. Choose All GPUs, an individual GPU, GPU + CPU, or CPU workers. If the chosen GPU is unavailable, the application reports the problem and keeps the selection.
 
-CPU generation works out of the box. For optional NVIDIA OpenCL acceleration on Windows, install Python and a compatible GPU driver, run **Setup GPU.cmd** once, then restart the local server. Ethereum recovery-phrase generation uses the CPU. Solana and Bitcoin support GPU acceleration in both modes.
+Use Exact list to select one of five independently saved slots. Attach one or more UTF-8 files with one target per line or enter exact words directly. The application streams the files in bounded batches, deduplicates the eligible entries, and starts generation after the last file has been read. Rust builds the compact GPU lookup table while reading the files. The OpenCL worker maps that table from disk and the host verifies each candidate against the complete targets. Unchanged targets can be reused during the same application session. Opening the app or attaching a file remembers its path. Choose **Load word list** to prepare the selected slot without generating wallets. The progress display shows the file, bytes read, percentage, and final indexing stage. **Start generating** reuses a prepared list or loads it first and starts automatically. After restarting, either action prepares the list again. List settings store file paths, so keep the original files available.
 
-## Find an address
+Bitcoin entries starting with `bc1q` match from the beginning of the generated native SegWit address. Complete 42-character entries require a valid checksum. Other entries match anywhere in the address payload with exact casing. Exact hunts continue until Stop. Exact word packs use the selected built-in dictionaries. Filtered hunt supports zones, word packs, direct words, end filters, casing, repeats, rarity, collection targets, keep-the-best, and rare overflow. Any wallet keeps the first generated wallets up to the selected target.
 
-1. Choose a network and a generation mode. **Fast** produces a standalone private key. **Recovery phrase** produces a 12-word BIP39 phrase and derives the first account shown below.
-2. Choose where to match. For example, select **Solana**, set **Ends with** to `moon`, and choose a collection target. **Fill and stop** ends at that target. **Keep the best** continues replacing lower-scoring matches.
-3. Click **Start generating**. Open **Saved collection** to find retained matches across runs, filter by network or word, and export a selection.
+## Saved collection
 
-| Network | Recovery-mode derivation path | Private key format |
-| --- | --- | --- |
-| Solana | `m/44'/501'/0'/0'` | Base58 64-byte secret key |
-| Ethereum/EVM | `m/44'/60'/0'/0/0` | 32-byte hex private key |
-| Bitcoin mainnet | `m/84'/0'/0'/0/0` | Compressed WIF for native SegWit |
+Generated wallets are saved in the existing project-local `saved/` archive. The desktop app uses the same SQLite catalog, payload files, run totals, and exclusive writer lock as the browser version. Close the browser generator server before opening its archive in the native app. The Saved collection view supports search, filters, paging, import, export, reveal, and confirmed deletion. Exports include unencrypted private keys or phrases. Store the entire `saved/` directory together. The generator pages through search matches and rare finds separately. Clearing either live collection leaves the saved archive intact. The generator and Saved collection share the Dark and Forest appearance setting.
 
-![Saved collection with four fictional results and highlighted address suffixes](docs/screenshots/saved-collection.png)
+Browser-only preferences and browser-stored file attachments stay in the old browser profile. Attach the original text files to the native slots. Desktop settings persist in `native-settings.json`. The pre-migration browser application, its launcher, and its build files are under `xa backups/browser/`. Launching that backup uses its own relative archive location.
 
-Both screenshots use mock data. The displayed addresses are deliberately invalid.
+## Build
 
-## Wallet storage and sharing
+Run `python 1.Build.py` from the project directory. Use `--no-pause` for automation. Building requires Windows, a Rust MSVC toolchain, Node.js with node:sqlite, npm, and the Python GPU environment prepared by `Setup GPU.cmd`. The build compiles the Rust GUI, packages the local engine and its dependencies, and checks the packaged interpreters before replacing the installed app. Running the resulting application uses the bundled interpreters.
 
-**The local archive and JSON exports contain unencrypted spending keys and, in recovery mode, recovery phrases.** Retained matches are automatically saved under `saved/`. Refreshing the page clears the current view and preserves the archive. Keep backups private, and verify that an imported wallet displays the expected address before funding it. The project has not undergone an independent cryptographic audit.
-
-Run `npm test` for the automated suite. See the [archive guide](docs/archive-storage.md), [word library](docs/word-library.md), and [scoring guide](docs/quality-scoring.md) for details.
-
-## License
-
-Original project code is available under [AGPL-3.0-or-later](LICENSE), except for the derived OpenCL program covered by GPL-3.0. Bundled components and datasets retain their respective terms. See the [GPU license notes](gpu/THIRD_PARTY.md) and [dataset notices](docs/licenses/).
+The Rust desktop and list reader are in `native/`. The shared cryptography, GPU kernels, matcher, and archive code are in `engine/`. The bundled distributions retain their own license notices.

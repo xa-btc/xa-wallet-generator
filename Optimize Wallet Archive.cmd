@@ -1,4 +1,6 @@
 @echo off
 cd /d "%~dp0"
-node scripts/partition-archive.mjs
+"wallet-runtime\node.exe" --no-warnings wallet-runtime\optimize.mjs
+set "archive_result=%errorlevel%"
 pause
+exit /b %archive_result%

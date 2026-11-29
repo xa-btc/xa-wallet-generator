@@ -1,3 +1,5 @@
+Native desktop 1.1.0 – Windows Rust GUI, bundled local GPU/CPU engine, file-backed exact lists and existing saved archive support.
+
 2026-11-19 - Network search character validation
 - Highlight unsupported typed search characters in red as the network or text changes.
 - Block submission with the normal popup before fitting or filtering can discard invalid characters.
