@@ -1,4 +1,5 @@
 """GPU BIP39, SLIP-0010 and Ed25519 search; CPU verification of retained results."""
+from workload import paced_batches
 import hashlib
 import hmac
 import os
@@ -110,7 +111,7 @@ def run_solana_recovery(device, index, config, engine_type, arrays, stop, emit, 
     emit({'type':'ready','device':index,'name':device.name})
     attempts=0
     try:
-        while not stop.is_set() and (deadline is None or time.perf_counter()<deadline):
+        for _batch in paced_batches(config.get("gpuWorkload", 100), stop, deadline):
             entropy=np.frombuffer(bytearray(os.urandom(engine.size*16)),dtype=np.uint8).reshape(engine.size,16)
             try:
                 recovery.derive_entropy(entropy)

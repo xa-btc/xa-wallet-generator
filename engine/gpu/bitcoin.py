@@ -1,4 +1,5 @@
 """GPU BIP39 + filtering; CPU BIP84/secp256k1, preserving each recovery phrase."""
+from workload import paced_batches
 import hashlib
 import hmac
 import os
@@ -135,7 +136,7 @@ def run_bitcoin(device, index, config, arrays, stop, emit, deadline=None):
     engine.prepare(config, arrays)
     emit({'type':'ready','device':index,'name':device.name})
     attempts = kept = 0
-    while not stop.is_set() and (deadline is None or time.perf_counter() < deadline):
+    for _batch in paced_batches(config.get("gpuWorkload", 100), stop, deadline):
         entropy = [bytearray(os.urandom(16)) for _ in range(1024)]
         phrases = [MNEMONIC.to_mnemonic(bytes(e)) for e in entropy]
         seeds = None

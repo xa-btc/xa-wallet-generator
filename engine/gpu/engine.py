@@ -3,6 +3,7 @@
 Uses SolVanityCL's GPL-3.0 Ed25519 implementation with independently random seed
 bytes per candidate. Does not use its incremental-seed search entry point.
 """
+from workload import paced_batches
 import base64
 import concurrent.futures
 import json
@@ -174,7 +175,7 @@ def run_device(index, config, deadline=None):
     engine.prepare(config,16384)
     emit({'type':'ready','device':index,'name':devices()[index].name})
     attempts=0;last=time.perf_counter();kept=0
-    while not STOP.is_set() and (deadline is None or time.perf_counter()<deadline):
+    for _batch in paced_batches(config.get("gpuWorkload", 100), STOP, deadline):
         seeds,indices,pubs=engine.batch();attempts+=engine.size;matches=[]
         try:
             for slot,idx in enumerate(indices if config.get('continuous') or config.get('discovery') or config.get('keepBest') else indices[:config.get('target',500)]):

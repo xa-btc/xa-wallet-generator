@@ -8,7 +8,7 @@ Generate Bitcoin, Solana, and Ethereum wallets locally in a native Windows deskt
 
 Extract the ZIP, then open **Start XA Wallet Generator.cmd**. The first launch installs dependencies and builds the app. It requires Python (tested with 3.12), the Rust MSVC toolchain, Visual Studio C++ Build Tools, and Node.js with npm and `node:sqlite` support. Later launches use the bundled runtime.
 
-The console stays open while the app runs. If a step fails, it displays the exit code and crash log location. Press Enter to close the console, or use `--no-pause` for automation.
+The launcher console closes as soon as it starts the app. If setup, build, or launch fails, the console displays the exit code and crash log location. Press Enter to close it after an error, or use `--no-pause` for automation.
 
 ## Generate and save
 

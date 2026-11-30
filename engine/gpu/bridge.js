@@ -62,6 +62,8 @@ export function validateConfig(c) {
   if(c.runId!==undefined&&(typeof c.runId!=='string'||!/^[-a-zA-Z0-9]{16,80}$/.test(c.runId)))throw new Error('Invalid run ID.');
   if(c.cpuWorkers!==undefined&&(!Number.isInteger(c.cpuWorkers)||c.cpuWorkers<0||c.cpuWorkers>32))throw new Error('CPU workers must be 0–32.');
   validated.cpuWorkers=c.cpuWorkers||0;
+  validated.gpuWorkload=c.gpuWorkload ?? 100;
+  if (!Number.isInteger(validated.gpuWorkload) || validated.gpuWorkload < 1 || validated.gpuWorkload > 100) throw new Error('GPU workload must be 1-100%.');
   if(c.searchStyles!==undefined&&(!Array.isArray(c.searchStyles)||c.searchStyles.length>5||!c.searchStyles.every(style=>SEARCH_STYLES.some(([id])=>id===style))))throw new Error('Invalid search styles.');
   validated.searchStyles=[...new Set(c.searchStyles||[])];
   if(c.exactText!==undefined&&typeof c.exactText!=='boolean')throw new Error('Invalid exact-text option.');

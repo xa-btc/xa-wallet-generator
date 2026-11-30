@@ -41,11 +41,10 @@ try {
 
     $stage = 'Application'
     $result = 1
-    Write-LaunchLine 'Starting XA Wallet Generator. This console stays open until the app exits.' Blue
-    & $exe 2>&1 | ForEach-Object { Write-LaunchLine "$_" }
-    $result = $LASTEXITCODE
-    if ($result -ne 0) { throw 'XA Wallet Generator exited unexpectedly.' }
-    Write-LaunchLine 'XA Wallet Generator closed successfully.' Green
+    Write-LaunchLine 'Starting XA Wallet Generator.' Blue
+    $app = Start-Process -FilePath $exe -WorkingDirectory $PSScriptRoot -PassThru -ErrorAction Stop
+    Write-LaunchLine "Started XA Wallet Generator (PID $($app.Id))." Green
+    $result = 0
     $completed = $true
 } catch {
     if ($result -eq 0) { $result = 1 }
@@ -69,7 +68,7 @@ try {
         }
         Write-Host "Crash log: $crashPath"
     }
-    if ($interactiveConsole -and -not $NoPause) {
+    if (-not $completed -and $interactiveConsole -and -not $NoPause) {
         Write-Host 'Press Enter to exit...' -NoNewline
         [void][Console]::ReadLine()
     }

@@ -129,6 +129,7 @@ async function start(index){
     target:exact?1:s.target,onlyMatches:exact||direct||(normal&&s.only),prefix:normal?fitTypedWord(s.prefix.trim().toLowerCase(),s.scope,s.fit,'first'):'',suffix:normal?fitTypedWord(s.suffix.trim().toLowerCase(),s.scope,s.fit,'last'):'',
     searchStyles:normal?s.styles:[],requiredRepeat:normal?s.repeat:0,ignoreRepeated:normal&&s.ignore_repeats,ignoreRepeatedMax:7,
     discoveryRank:normal?s.overflow:0,discoveryRemaining:s.overflow_limit,keepBest:normal&&s.best,runId:randomUUID(),
+    gpuWorkload:s.gpu_workload ?? 100,
     cpuWorkers:s.processor==='cpu'||s.processor==='hybrid'?s.workers:0};
   if(normal&&s.single)config.target=1;
   else if(normal&&s.best)config.bestExisting=Array.from(session.search.values(),({chain,address,level,score})=>({chain,address,level,score}));

@@ -63,6 +63,7 @@ __pycache__/
 !/engine/gpu/vendor/LICENSE
 !/engine/gpu/vendor/ed25519.cl
 !/engine/gpu/vendor/noble-hashes-LICENSE.txt
+!/engine/gpu/workload.py
 !/engine/gpu/verify.py
 !/engine/gpu/verify_bitcoin.py
 !/engine/gpu/verify_bitcoin_fast.py

@@ -13,6 +13,7 @@
 # Release Notes: v1.01 - Share Fast pipeline with Ethereum address kernels.
 # v1.00 - Add Bitcoin Fast GPU backend.
 ############################################################################################################################
+from workload import paced_batches
 import os
 import time
 from functools import lru_cache
@@ -143,7 +144,7 @@ def run_secp256k1_fast(device, index, config, arrays, stop, emit, deadline=None,
         engine.verify()
         engine.prepare(config, arrays)
         emit({'type': 'ready', 'device': index, 'name': device.name})
-        while not stop.is_set() and (deadline is None or time.perf_counter() < deadline):
+        for _batch in paced_batches(config.get("gpuWorkload", 100), stop, deadline):
             keys = random_keys(engine.size)
             try:
                 engine.generate(keys)

@@ -392,6 +392,7 @@ impl App {
                 generation: old.generation,
                 processor: old.processor,
                 workers: old.workers,
+                gpu_workload: old.gpu_workload,
                 lists: old.lists,
                 slot: old.slot,
                 forest: old.forest,
@@ -635,6 +636,12 @@ impl App {
                 );
             });
         });
+        if self.s.processor != "cpu" {
+            field(ui, "GPU WORKLOAD", |u| {
+                u.add(egui::Slider::new(&mut self.s.gpu_workload, 1..=100).suffix("%"))
+                    .on_hover_text("Applies to each selected GPU on the next run. 100% runs batches without an added pause. Measured GPU usage can vary.");
+            });
+        }
         let exact = matches!(self.s.mode.as_str(), "exact" | "pack_exact");
         ui.add_enabled_ui(!exact, |ui| {
             ui.columns(2, |c| {
