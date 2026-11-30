@@ -6,7 +6,7 @@ XA Wallet Generator is a native Windows Rust desktop application for generating 
 
 ## Launch
 
-For a fresh source checkout, follow the build steps below. Open `Start XA Wallet Generator.cmd` or `XA Wallet Generator.exe` after building. Keep `wallet-runtime/` next to the executable. The runtime includes the existing verified OpenCL worker, wallet derivation and archive code, and their Node.js and Python interpreters. The packaged application needs a compatible NVIDIA OpenCL driver for GPU hunts. CPU hunts run independently of device detection success.
+Open `Start XA Wallet Generator.cmd`. On a fresh source checkout, the launcher prepares the Python dependencies and builds the app. Later launches open the existing executable directly. Keep `wallet-runtime/` next to the executable. The runtime includes the existing verified OpenCL worker, wallet derivation and archive code, and their Node.js and Python interpreters. The packaged application needs a compatible NVIDIA OpenCL driver for GPU hunts. CPU hunts run independently of device detection success.
 
 ## Generate
 
@@ -24,7 +24,7 @@ Browser-only preferences and browser-stored file attachments stay in the old bro
 
 ## Build
 
-Run `python 1.Build.py` from the project directory. Use `--no-pause` for automation. Building requires Windows, a Rust MSVC toolchain, Node.js with node:sqlite, npm, and the Python GPU environment prepared by `Setup GPU.cmd`. The build compiles the Rust GUI, packages the local engine and its dependencies, and checks the packaged interpreters before replacing the installed app. Running the resulting application uses the bundled interpreters.
+Building from source requires Windows, the Rust MSVC toolchain and Visual Studio C++ build tools, Node.js with `node:sqlite`, npm, and Python (tested with 3.12). The setup script prefers the Windows `py` launcher and also supports `python` on PATH. For a manual rebuild, run `Setup GPU.cmd --prepare` from Command Prompt, then `.gpu-venv\Scripts\python.exe 1.Build.py --no-pause`. The build compiles the Rust GUI, packages the local engine and its dependencies, and checks the packaged interpreters before replacing the installed app. Running the resulting application uses the bundled interpreters.
 
 The Rust desktop and list reader are in `native/`. The shared cryptography, GPU kernels, matcher, and archive code are in `engine/`. The bundled distributions retain their own license notices.
 
