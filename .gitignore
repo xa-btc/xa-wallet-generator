@@ -1,7 +1,24 @@
-# Only the named native sources, engine inputs and licenses are shared.
+# Share only reviewed Rust desktop sources, engine inputs, notices and documentation.
 *
 
-# Wallet archives, imported lists, runtimes, build output and browser backups stay local.
+# Keep these private or generated trees excluded even when adding public source rules.
+/saved/
+/native-settings.json
+/.git.zip
+/backups/
+/xa backups/
+/.openai/
+/.gpu-venv/
+/wallet-runtime/
+/XA Wallet Generator.exe
+/.native-stage-*/
+/.native-previous-*/
+/native/target/
+/engine/node_modules/
+/engine/gpu/backups/
+__pycache__/
+
+# Open only the directories that contain the reviewed public files.
 !/docs/
 !/docs/licenses/
 !/engine/
@@ -20,6 +37,7 @@
 !/Setup GPU.cmd
 !/Start XA Wallet Generator.cmd
 !/changelog.txt
+!/docs/native-generator.png
 !/docs/english-words-LICENSE.txt
 !/docs/licenses/an-array-of-english-words.txt
 !/docs/licenses/dwyl-english-words.txt
@@ -92,8 +110,8 @@
 !/native/Cargo.lock
 !/native/Cargo.toml
 !/native/src/engine.rs
+!/native/src/index.rs
 !/native/src/main.rs
+!/native/src/studio.rs
 !/native/tests/
 !/native/tests/runtime.py
-!/native/src/index.rs
-!/native/src/studio.rs

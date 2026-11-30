@@ -2,9 +2,11 @@
 
 XA Wallet Generator is a native Windows Rust desktop application for generating Bitcoin, Solana, and Ethereum wallets. It loads word lists from disk on a background thread and uses the selected local processors. Both the interface and the search run without a browser, WebView, or HTTP server.
 
+![Rust desktop generator with an empty wallet collection](docs/native-generator.png)
+
 ## Launch
 
-Open `Start XA Wallet Generator.cmd` or `XA Wallet Generator.exe`. Keep `wallet-runtime/` next to the executable. The runtime includes the existing verified OpenCL worker, wallet derivation and archive code, and their Node.js and Python interpreters. The packaged application needs a compatible NVIDIA OpenCL driver for GPU hunts. CPU hunts run independently of device detection success.
+For a fresh source checkout, follow the build steps below. Open `Start XA Wallet Generator.cmd` or `XA Wallet Generator.exe` after building. Keep `wallet-runtime/` next to the executable. The runtime includes the existing verified OpenCL worker, wallet derivation and archive code, and their Node.js and Python interpreters. The packaged application needs a compatible NVIDIA OpenCL driver for GPU hunts. CPU hunts run independently of device detection success.
 
 ## Generate
 
@@ -25,3 +27,7 @@ Browser-only preferences and browser-stored file attachments stay in the old bro
 Run `python 1.Build.py` from the project directory. Use `--no-pause` for automation. Building requires Windows, a Rust MSVC toolchain, Node.js with node:sqlite, npm, and the Python GPU environment prepared by `Setup GPU.cmd`. The build compiles the Rust GUI, packages the local engine and its dependencies, and checks the packaged interpreters before replacing the installed app. Running the resulting application uses the bundled interpreters.
 
 The Rust desktop and list reader are in `native/`. The shared cryptography, GPU kernels, matcher, and archive code are in `engine/`. The bundled distributions retain their own license notices.
+
+## License
+
+XA Wallet Generator is licensed under [AGPL-3.0-or-later](LICENSE). See the [OpenCL implementation notices](engine/gpu/THIRD_PARTY.md) and [word-list licenses](docs/licenses/) for third-party terms.
