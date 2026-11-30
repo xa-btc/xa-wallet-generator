@@ -16,7 +16,10 @@ def log(message, color):
     print(f"\033[{color}m{message}\033[0m" if INTERACTIVE else message, flush=True)
 
 def run(command, cwd=ROOT):
-    subprocess.run(command, cwd=cwd, check=True)
+    try:
+        subprocess.run(command, cwd=cwd, check=True)
+    except FileNotFoundError as error:
+        raise RuntimeError(f"Cannot start {command[0]} in {cwd}: {error}") from error
 
 def package(stage):
     runtime = stage / "wallet-runtime"
@@ -67,7 +70,20 @@ def rename(source, destination):
 
 def build():
     log("Building native Rust application", "94")
-    run(["cargo","build","--locked","--release","--manifest-path",str(ROOT/"native/Cargo.toml")])
+    cargo = shutil.which("cargo.exe")
+    if not cargo:
+        cargo_home = os.environ.get("CARGO_HOME") or Path.home() / ".cargo"
+        candidate = Path(cargo_home) / "bin" / "cargo.exe"
+        if not candidate.is_file():
+            raise RuntimeError("Cargo (cargo.exe) was not found on PATH or in the Rust installation. Install Rust with the MSVC toolchain from https://rustup.rs and the Visual Studio C++ build tools, then reopen Command Prompt.")
+        cargo = str(candidate)
+    os.environ["PATH"] = os.pathsep.join([str(Path(cargo).parent), os.environ.get("PATH", "")])
+    if not (shutil.which("npm.cmd") and shutil.which("node.exe")):
+        node_bin = Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "nodejs"
+        os.environ["PATH"] += os.pathsep + str(node_bin)
+    if not (shutil.which("npm.cmd") and shutil.which("node.exe")):
+        raise RuntimeError("Node.js with node:sqlite and npm.cmd is required. Install Node.js with npm, then reopen Command Prompt.")
+    run([cargo, "build", "--locked", "--release", "--manifest-path", str(ROOT / "native/Cargo.toml")])
     with tempfile.TemporaryDirectory(prefix=".native-stage-", dir=ROOT) as temporary:
         stage=Path(temporary)
         log("Packaging and checking the local wallet engine", "94")

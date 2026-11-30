@@ -6,7 +6,7 @@ XA Wallet Generator is a native Windows Rust desktop application for generating 
 
 ## Launch
 
-Open `Start XA Wallet Generator.cmd`. On a fresh source checkout, the launcher prepares the Python dependencies and builds the app. Later launches open the existing executable directly. Keep `wallet-runtime/` next to the executable. The runtime includes the existing verified OpenCL worker, wallet derivation and archive code, and their Node.js and Python interpreters. The packaged application needs a compatible NVIDIA OpenCL driver for GPU hunts. CPU hunts run independently of device detection success.
+Open `Start XA Wallet Generator.cmd`. On a fresh source checkout, the launcher prepares the Python dependencies and builds the app. The launcher stays open until the application exits. Setup, build and application output are saved in a dated file under `logs/` beside the launcher. On failure it prints the exit code and the path to a separate crash log. An interactive console waits at `Press Enter to exit...` after success, failure or cancellation. Use `--no-pause` for automation. Keep `wallet-runtime/` next to the executable. The runtime includes the existing verified OpenCL worker, wallet derivation and archive code, and their Node.js and Python interpreters. The packaged application needs a compatible NVIDIA OpenCL driver for GPU hunts. CPU hunts run independently of device detection success.
 
 ## Generate
 
