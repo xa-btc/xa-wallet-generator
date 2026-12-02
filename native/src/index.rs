@@ -34,11 +34,18 @@ impl DeviceIndex {
         }
     }
     pub fn add(&mut self, chain: &str, word: &str) {
-        let payload = if chain == "btc" {
-            word.strip_prefix("bc1q").unwrap_or(word)
-        } else {
-            word
-        };
+        let payload = match chain {
+            "btc" => word.strip_prefix("bc1q"),
+            "eth" => word.strip_prefix("0x").or_else(|| word.strip_prefix("0X")),
+            _ => None,
+        }
+        .unwrap_or(word);
+        if chain == "eth"
+            && payload != word
+            && (payload.len() != 40 || !payload.bytes().all(|c| c.is_ascii_hexdigit()))
+        {
+            return;
+        }
         if payload.is_empty()
             || payload.len() > 44
             || !payload.bytes().all(|c| c.is_ascii_alphanumeric())
@@ -92,6 +99,19 @@ impl DeviceIndex {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn full_ethereum_addresses_use_the_same_device_lookup_as_their_hex_body() {
+        let mut index = DeviceIndex::new();
+        let body = "0000000000000000000000000000000000001234";
+        index.add("eth", "0x12");
+        assert_eq!(index.used, 0);
+        index.add("eth", &format!("0x{body}"));
+        assert!(index.lengths[40]);
+        assert!(!index.lengths[42]);
+        index.add("eth", body);
+        assert_eq!(index.used, 1);
+    }
+
     #[test]
     fn retained_fingerprints_survive_growth_and_network_normalization() {
         let mut index = DeviceIndex::new();

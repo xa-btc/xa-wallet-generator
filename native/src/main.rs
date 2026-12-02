@@ -443,7 +443,7 @@ fn smoke(root: &Path) -> i32 {
         } else {
             s.lists[0].text = match s.chain.as_str() {
                 "btc" => "bc1q44",
-                "eth" => "Fa",
+                "eth" => "0x0000000000000000000000000000000000001234, 0x0000000000000000000000000000000000005678\nFa",
                 _ => "Wo",
             }
             .into();
@@ -481,6 +481,9 @@ fn smoke(root: &Path) -> i32 {
                         return Err("List preparation did not finish before generation".into());
                     }
                     count = number(&v, "eligible");
+                    if s.chain == "eth" && s.lists[0].files.is_empty() && count != 3 {
+                        return Err("Expected all three typed Ethereum targets to load".into());
+                    }
                     devices = number(&v, "devices");
                 }
                 "progress" => {

@@ -116,4 +116,5 @@ __pycache__/
 !/native/src/main.rs
 !/native/src/studio.rs
 !/native/tests/
+!/native/tests/exact-list.mjs
 !/native/tests/runtime.py

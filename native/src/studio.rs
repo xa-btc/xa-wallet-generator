@@ -760,7 +760,7 @@ impl App {
                     egui::TextEdit::multiline(&mut slot.text)
                         .desired_rows(2)
                         .desired_width(f32::INFINITY)
-                        .hint_text("One exact word per line"),
+                        .hint_text("Paste targets separated by lines, spaces, or commas"),
                 )
                 .changed();
             if edited {

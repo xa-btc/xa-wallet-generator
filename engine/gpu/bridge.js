@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { ripemd160 } from '@noble/hashes/legacy.js';
 import { base58, base58check, bech32 } from '@scure/base';
-import { exactListIssue, possibleExactWord, possible } from '../src/matching.js';
+import { exactListIssue, exactListPayload, possibleExactWord, possible } from '../src/matching.js';
 
 const python = process.env.XA_GPU_PYTHON || fileURLToPath(new URL('../.gpu-venv/Scripts/python.exe', import.meta.url));
 const script = fileURLToPath(new URL('./engine.py', import.meta.url));
@@ -91,7 +91,7 @@ function exactDeviceConfig(config) {
   const table = new Uint32Array(capacity);
   const lengths = new Set();
   for (const word of config.words) {
-    const payload = config.chain === 'btc' && word.startsWith('bc1q') ? word.slice(4) : word;
+    const payload = exactListPayload(word, config.chain);
     const text = config.chain === 'eth' ? payload.toLowerCase() : payload;
     lengths.add(text.length);
     let hash = 2166136261;

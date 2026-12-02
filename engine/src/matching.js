@@ -5,7 +5,7 @@ import { qualityLevel, createScorer } from './quality.js';
 import { matches } from './text-match.js';
 export { matches } from './text-match.js';
 import { bech32 } from '@scure/base';
-import { CHAINS } from './wallet.js';
+import { CHAINS, checksumEth } from './wallet.js';
 import { EXTRA_WORDS } from '#wallet-words/word-library.js';
 import { originalWords } from '#wallet-words/local-pack.js';
 const ORIGINAL_WORDS = `gm gn wagmi ngmi hodl hold moon moooon lunar mars ape apes aped apein degen degens based chad giga gigachad bull bulls bullish bear bears bearish pump pumped dump dip dips buy sell bid ask bag bags bagger whale whales whalepool shark alpha beta sigma omega gem gems rare ultra god godlike godline king queen boss goat legend elite epic win winner rich wealth cash money profit gains green red gold diamond hands paper rocket lambo ferrari yacht rekt rekts rug rugged safe safu fud fomo yolo cope hopium copium ser fren frens anon anons pleb laser maxi maxis mint minted token coin coins chain block blocks hash node miner mining gas gwei sats satoshi sat nakamoto bitcoin btc eth ether ethereum sol solana phantom phantomdao dao defi dexs dex swap pool yield farm stake staker airdrop drop drops nft nfts punk punks pepe doge shib bonk wif floki meme memes memecoin cat dog frog toad woof meow mew popcat mog brett turbo bobo ponke jup jito ray orca drift sonic sui apt avax base arb op optimism polygon matic bnb bsc link uni aave crv curve sushi cake bal wbtc usdc usdt dai tether dollar stable vault ledger trezor cold hot wallet seed nonce proof work pow pos zk rollup l2 bridge blast zora rune runes ordinals ordinal inscribe flip flipper floor sweep swept sweepfloor snip snipe sniper snipebot bot mev bundle jito tip tips arb arbitrage lend borrow loan debt liquid liquidate leverage perp perps spot limit market order book chart candle wick breakout support resist rally cycle supercycle halving halvening genesis genesisblock merge burn burned supply float cap mc mcap tvl ath atl roi pnl apr apy volume vol liquidity lock locked unlock vest team dev devs build builder buidl ship shipped wen soon early send sendit fullsend moonshot moonbag moonboy mooning baghold bagholder breakout breakoutgod exit entry dca dyor nfa lfg lfgg letsgo trust trustless verify verified valid validator consensus protocol network mainnet testnet faucet dust whalealert smart moneyprinter printer print moneybag millionaire billionaire freedom future digital cyber crypt crypto cryptography encryption permissionless decentralized immutable antifragile fungible nonfungible collectible collect art artist pixel pixels meta metaverse game gamer gaming play earn playtoearn web3 webthree internet magic wizard dragon phoenix tiger lion wolf wolves eagle cobra ninja samurai pirate viking angel demon devil lucky luck seven triple royal crown ace aces fire flame blaze lit hype vibes vibing chill chillguy zen zero one two three four five six nine ten leet dead beef cafe face fade feed deed babe bad dad add fee cab bed deaf decade decaf faded abba abcd aaaa bbbb cccc dddd eeee ffff`.split(/\s+/);
@@ -21,9 +21,17 @@ export function possibleExactWord(word, chain) {
   const alphabet = CHAINS[chain].alphabet + (chain === 'eth' ? 'ABCDEF' : '');
   return [...word].every(c => alphabet.includes(c));
 }
+export function exactListPayload(word, chain) {
+  if (chain === 'eth' && /^0x/i.test(word)) return word.slice(2);
+  if (chain === 'btc' && word.startsWith('bc1q')) return word.slice(4);
+  return word;
+}
 export function exactListIssue(word, chain) {
-  if (chain === 'btc' && word.startsWith('bc1q')) {
-    const payload = word.slice(4);
+  const payload = exactListPayload(word, chain);
+  if (chain === 'eth' && payload !== word) {
+    return payload.length === 40 && possibleExactWord(payload, chain) ? '' : 'Ethereum address needs 40 hex digits after 0x';
+  }
+  if (chain === 'btc' && payload !== word) {
     if (!payload.length) return 'add a target after bc1q';
     if (payload.length > 38) return 'Bitcoin address exceeds 42 characters';
     if (!possibleExactWord(payload, chain)) return 'outside the Bitcoin address alphabet';
@@ -131,11 +139,14 @@ export function compileMatcher(chain, config) {
   const scorer = createScorer(chain, config);
   if (config.continuous) {
     // One dictionary entry per word, even for lists with long unrelated prefixes.
-    const words = new Set(config.words);
+    const words = new Set();
     const lengths = new Set(), prefixLengths = new Set();
-    for (const word of words) {
-      const prefixed = chain === 'btc' && word.startsWith('bc1q');
-      (prefixed ? prefixLengths : lengths).add(word.length);
+    for (const entry of config.words) {
+      const payload = exactListPayload(entry, chain);
+      // Generated Ethereum addresses use EIP-55 casing. A 40-digit body fills the entire search zone.
+      const word = chain === 'eth' && payload !== entry ? checksumEth(payload.toLowerCase()).slice(2) : entry;
+      words.add(word);
+      (chain === 'btc' && payload !== entry ? prefixLengths : lengths).add(word.length);
     }
     return address => {
       const offset = CHAINS[chain].prefix.length;

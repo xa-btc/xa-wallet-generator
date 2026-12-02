@@ -31,6 +31,21 @@ with TemporaryDirectory(prefix="xa-native-integration-") as folder:
     try:
         catalog = wait("catalog")
         assert catalog["devices"], "Integration test requires a supported GPU"
+        targets = ["0x0000000000000000000000000000000000001234",
+                   "0x0000000000000000000000000000000000005678",
+                   "0x000000000000000000000000000000000000abcd"]
+        target = targets[0]
+        for processor in ("cpu", "0"):
+            settings = dict(mode="exact", chain="eth", generation="private-key", processor=processor,
+                            workers=1, custom="", packs=[], overflow_limit=1000)
+            send("begin", id=1, settings=settings, key=processor, preload=True)
+            wait("load")
+            send("words", id=1, words=targets[:2])
+            send("words", id=1, words=[targets[2], target, target[:-1], target + "0", target[:-1] + "g"])
+            send("end", id=1)
+            loaded = wait("loaded")
+            assert (loaded["eligible"], loaded["skipped"]) == (3, 3), loaded
+        print("Passed multi-target Ethereum address list validation on CPU and GPU.", flush=True)
         cases = [("eth", "recovery-phrase", "cpu"), ("sol", "private-key", "cpu"),
                  ("btc", "recovery-phrase", "0"), ("sol", "recovery-phrase", "0"), ("eth", "private-key", "0"),
                  ("btc", "private-key", "hybrid")]
